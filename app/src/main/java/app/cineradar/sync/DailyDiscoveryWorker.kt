@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Xml
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import app.cineradar.widget.CineRadarWidget
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -136,7 +137,10 @@ class DailyDiscoveryWorker(context: Context, params: WorkerParameters) : Corouti
                     .putString("source_label", "PUBLIC RSS SOURCES").apply()
             }
             widget.edit().putLong("last_sync_epoch", System.currentTimeMillis()).apply()
-            CineRadarWidget().updateAll(applicationContext)
+            val glanceManager = GlanceAppWidgetManager(applicationContext)
+            glanceManager.getGlanceIds(CineRadarWidget::class.java).forEach { glanceId ->
+                CineRadarWidget().update(applicationContext, glanceId)
+            }
             Result.success()
         } catch (_: Exception) { Result.retry() }
     }
