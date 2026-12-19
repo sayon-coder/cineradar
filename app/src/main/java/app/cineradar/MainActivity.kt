@@ -37,6 +37,7 @@ import app.cineradar.ui.CinePalette as P
 import app.cineradar.ui.CineShapes as S
 import app.cineradar.ui.CineType
 import org.json.JSONObject
+import kotlinx.coroutines.flow.first
 import java.time.*
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
@@ -75,11 +76,20 @@ private fun CineRadarScreen() {
     var refreshKey by remember { mutableIntStateOf(0) }
     var expanded by remember { mutableStateOf(false) }
     var entered by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { entered = true }
+    LaunchedEffect(Unit) {
+        entered = true
+        WorkManager.getInstance(context)
+            .getWorkInfosForUniqueWorkFlow("cineradar_first_feed_sync")
+            .first { infos -> infos.isNotEmpty() && infos.all { it.state.isFinished } }
+        refreshKey++
+    }
     LaunchedEffect(refreshing) {
         if (refreshing) {
-            WorkManager.getInstance(context).enqueue(OneTimeWorkRequestBuilder<DailyDiscoveryWorker>().build())
-            kotlinx.coroutines.delay(1200)
+            val request = OneTimeWorkRequestBuilder<DailyDiscoveryWorker>().build()
+            val workManager = WorkManager.getInstance(context)
+            workManager.enqueue(request)
+            workManager.getWorkInfoByIdFlow(request.id)
+                .first { info -> info?.state?.isFinished == true }
             refreshKey++
             refreshing = false
         }
