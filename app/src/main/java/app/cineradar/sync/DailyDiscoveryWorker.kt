@@ -1,6 +1,8 @@
 package app.cineradar.sync
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import app.cineradar.BuildConfig
@@ -9,6 +11,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 import java.time.LocalDate
 
 class DailyDiscoveryWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
@@ -16,7 +19,7 @@ class DailyDiscoveryWorker(context: Context, params: WorkerParameters) : Corouti
     private val client = OkHttpClient()
 
     override suspend fun doWork(): Result {
-        if (BuildConfig.TMDB_ACCESS_TOKEN.isBlank()) return Result.failure()
+        if (BuildConfig.TMDB_ACCESS_TOKEN.isBlank()) return Result.success()
         return try {
             val prefs = applicationContext.getSharedPreferences("cineradar_data", Context.MODE_PRIVATE)
             val previous = JSONObject(prefs.getString("tracked_movies", "{}") ?: "{}")
@@ -24,8 +27,8 @@ class DailyDiscoveryWorker(context: Context, params: WorkerParameters) : Corouti
             val discovered = discoverHindiMovies()
             var widgetMovie: JSONObject? = null
 
-            // Verify every candidate against the explicit India release_dates record.
-            // TMDB's region filter can fall back to a primary/global date when India data is absent.
+            // TMDB's region filter can fall back to a primary/global date.
+            // Verify candidates against the explicit IN release_dates record.
             for (index in 0 until minOf(discovered.length(), 12)) {
                 val candidate = discovered.getJSONObject(index)
                 val id = candidate.optInt("id")
@@ -34,41 +37,29 @@ class DailyDiscoveryWorker(context: Context, params: WorkerParameters) : Corouti
                 val providers = getIndiaProviders(id)
                 val title = candidate.optString("title", "Upcoming Bollywood release")
                 val record = JSONObject()
+                    .put("id", id)
                     .put("title", title)
                     .put("release_date", indiaRelease)
                     .put("providers", providers)
+                    .put("poster_path", candidate.optString("poster_path"))
                 current.put(id.toString(), record)
 
                 val old = previous.optJSONObject(id.toString())
                 if (old != null) {
-                    val oldDate = old.optString("release_date")
-                    if (oldDate != indiaRelease) {
-                        CineRadarNotifications.show(
-                            applicationContext, id,
-                            "Release date changed",
-                            "$title now has an India theatrical date of $indiaRelease."
-                        )
+                    if (old.optString("release_date") != indiaRelease) {
+                        CineRadarNotifications.show(applicationContext, id, "Release date changed", "$title now has an India theatrical date of $indiaRelease.")
                     }
                     val oldProviders = old.optString("providers")
                     if (oldProviders.isBlank() && providers.isNotBlank()) {
-                        CineRadarNotifications.show(
-                            applicationContext, id + 100000,
-                            "Now available to stream",
-                            "$title is now listed on $providers in India."
-                        )
+                        CineRadarNotifications.show(applicationContext, id + 100000, "Now available to stream", "$title is now listed on $providers in India.")
                     }
                 } else if (prefs.getBoolean("has_completed_first_sync", false)) {
-                    CineRadarNotifications.show(
-                        applicationContext, id,
-                        "New Bollywood release discovered",
-                        "$title — India theatrical release: $indiaRelease."
-                    )
+                    CineRadarNotifications.show(applicationContext, id, "New Bollywood release discovered", "$title — India theatrical release: $indiaRelease.")
                 }
 
-                if (widgetMovie == null || LocalDate.parse(indiaRelease).isBefore(
-                        LocalDate.parse(widgetMovie!!.getString("release_date"))
-                    )) {
-                    widgetMovie = record.put("id", id)
+                val existingDate = widgetMovie?.optString("release_date")
+                if (existingDate == null || LocalDate.parse(indiaRelease).isBefore(LocalDate.parse(existingDate))) {
+                    widgetMovie = record
                 }
             }
 
@@ -81,6 +72,8 @@ class DailyDiscoveryWorker(context: Context, params: WorkerParameters) : Corouti
             widgetMovie?.let { movie ->
                 val date = LocalDate.parse(movie.getString("release_date"))
                 val days = java.time.temporal.ChronoUnit.DAYS.between(LocalDate.now(), date).coerceAtLeast(0)
+                val posterPath = movie.optString("poster_path")
+                if (posterPath.isNotBlank() && posterPath != "null") downloadPoster(posterPath)
                 applicationContext.getSharedPreferences("cineradar_widget", Context.MODE_PRIVATE)
                     .edit()
                     .putString("next_title", movie.getString("title"))
@@ -121,8 +114,7 @@ class DailyDiscoveryWorker(context: Context, params: WorkerParameters) : Corouti
     }
 
     private fun getIndiaProviders(movieId: Int): String {
-        val india = getJson("/movie/$movieId/watch/providers")
-            .optJSONObject("results")?.optJSONObject("IN") ?: return ""
+        val india = getJson("/movie/$movieId/watch/providers").optJSONObject("results")?.optJSONObject("IN") ?: return ""
         val names = mutableListOf<String>()
         listOf("flatrate", "free", "ads").forEach { key ->
             val entries = india.optJSONArray(key) ?: return@forEach
@@ -132,6 +124,25 @@ class DailyDiscoveryWorker(context: Context, params: WorkerParameters) : Corouti
             }
         }
         return names.joinToString(", ")
+    }
+
+    private fun downloadPoster(path: String) {
+        val request = Request.Builder().url("https://image.tmdb.org/t/p/w780$path").build()
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) return
+            val bytes = response.body?.bytes() ?: return
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            val options = BitmapFactory.Options().apply {
+                inSampleSize = 2
+                inPreferredConfig = Bitmap.Config.RGB_565
+            }
+            val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) ?: return
+            File(applicationContext.filesDir, "cineradar_poster.jpg").outputStream().use {
+                bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it)
+            }
+            bitmap.recycle()
+        }
     }
 
     private fun getJson(path: String): JSONObject {
