@@ -10,6 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,6 +23,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -29,6 +32,7 @@ import androidx.work.*
 import app.cineradar.sync.CineRadarNotifications
 import app.cineradar.sync.DailyDiscoveryWorker
 import app.cineradar.sync.MidnightWidgetRefreshWorker
+import app.cineradar.sync.PosterFetcher
 import app.cineradar.ui.CinePalette as P
 import app.cineradar.ui.CineShapes as S
 import app.cineradar.ui.CineType
@@ -190,9 +194,35 @@ private fun CineRadarScreen() {
     }
 }
 @Composable private fun Poster(title:String,modifier:Modifier=Modifier) {
-    val colors = P.PosterGradients[Math.floorMod(title.lowercase(Locale.ROOT).hashCode(), P.PosterGradients.size)]
-    val initials=title.split(Regex("\\s+")).filter{it.isNotBlank()}.take(2).mapNotNull{it.firstOrNull()?.uppercaseChar()}.joinToString("")
-    Box(modifier.clip(S.Poster).background(Brush.linearGradient(colors)).padding(9.dp),contentAlignment=Alignment.BottomStart) { Text(initials,color=P.TextPrimary,style=MaterialTheme.typography.headlineLarge) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val stamp = PosterFetcher.stamp(context, title)
+    val bitmap = remember(title, stamp) {
+        PosterFetcher.load(context, title)?.asImageBitmap()
+    }
+    if (bitmap != null) {
+        Image(bitmap, null, modifier.clip(S.Poster), contentScale = ContentScale.Crop)
+        return
+    }
+    val colors = P.PosterGradients[
+        Math.floorMod(title.lowercase(Locale.ROOT).hashCode(), P.PosterGradients.size)
+    ]
+    val initials = title.split(Regex("\\s+"))
+        .filter { it.isNotBlank() }
+        .take(2)
+        .mapNotNull { it.firstOrNull()?.uppercaseChar() }
+        .joinToString("")
+    Box(
+        modifier.clip(S.Poster).background(Brush.linearGradient(colors)).padding(9.dp),
+        contentAlignment = Alignment.BottomStart
+    ) {
+        Text(
+            initials,
+            color = P.TextPrimary,
+            style = MaterialTheme.typography.headlineLarge,
+            maxLines = 1,
+            softWrap = false
+        )
+    }
 }
 @Composable private fun DateChip(date:LocalDate) {
     Surface(shape=S.Chip,color=P.Elevated) { Text(date.format(DateTimeFormatter.ofPattern("dd MMM yyyy",Locale.ENGLISH)).uppercase(Locale.ENGLISH),Modifier.padding(horizontal=9.dp,vertical=5.dp),color=P.TextSecondary,style=MaterialTheme.typography.labelSmall) }
