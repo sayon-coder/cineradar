@@ -10,8 +10,10 @@ CineRadar is a native Android Bollywood release tracker for India. It does not u
 Publisher feeds can change, be delayed, or become unavailable. CineRadar stores source links and keeps the publisher attached to every announcement. A news publication date is never substituted for a theatrical release date.
 
 ## Features
-- Medium Android home-screen widget, midnight / rose / gold design.
-- Daily background RSS polling around 08:00 local time, plus an initial sync on first launch.
+- Medium Android home-screen widget with a Bollywood sunset ticket-stub design.
+- Compose app dashboard with a nearest-release hero, sorted upcoming releases, date-TBA announcements, and deterministic gradient title artwork.
+- Local calendar-day countdowns and a separate local-midnight widget refresh; the existing RSS scan remains on its daily schedule.
+- Daily background RSS polling around 08:00 local time, plus an initial sync on first launch. A separate widget-only refresh is scheduled for local midnight.
 - New release-listing notifications.
 - Release-date change notifications when a publisher updates the same feed item with a different explicit date.
 - OTT announcement notifications, distinguished from confirmed streaming availability.
