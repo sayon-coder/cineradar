@@ -1,6 +1,7 @@
 package app.cineradar.widget
 
 import android.content.Context
+import android.content.Intent
 import androidx.compose.ui.graphics.Color
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
@@ -15,6 +16,7 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.dp
 import app.cineradar.MainActivity
 
 class CineRadarWidget : GlanceAppWidget() {
@@ -26,7 +28,7 @@ class CineRadarWidget : GlanceAppWidget() {
         val source = prefs.getString("source_label", "PUBLIC RSS SOURCES") ?: "PUBLIC RSS SOURCES"
         provideContent {
             Row(GlanceModifier.fillMaxSize().background(Color(0xFF090D19))
-                .clickable(actionStartActivity<MainActivity>()).padding(14.dp),
+                .clickable(actionStartActivity(Intent(context, MainActivity::class.java))).padding(14.dp),
                 verticalAlignment = Alignment.Vertical.CenterVertically) {
                 Column(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.Vertical.CenterVertically) {
                     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Vertical.CenterVertically) {
