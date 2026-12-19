@@ -11,6 +11,8 @@ import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.action.actionStartActivity
+import androidx.glance.appwidget.appWidgetBackground
+import androidx.glance.appwidget.cornerRadius
 import androidx.glance.background
 import androidx.glance.layout.*
 import androidx.glance.text.FontWeight
@@ -39,45 +41,57 @@ class CineRadarWidget : GlanceAppWidget() {
 
         provideContent {
             Column(
-                GlanceModifier.fillMaxSize().background(Color(0xFF0B1020))
+                GlanceModifier.fillMaxSize()
+                    .background(Color(0xFF182944))
+                    .appWidgetBackground()
+                    .cornerRadius(28.dp)
                     .clickable(actionStartActivity(Intent(context, MainActivity::class.java)))
-                    .padding(14.dp),
+                    .padding(15.dp),
                 verticalAlignment = Alignment.Vertical.CenterVertically
             ) {
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Vertical.CenterVertically) {
                     Text("CINE", style = TextStyle(color = ColorProvider(Color(0xFFFFC857)), fontSize = 12.sp, fontWeight = FontWeight.Bold))
                     Text("RADAR", style = TextStyle(color = ColorProvider(Color.White), fontSize = 12.sp, fontWeight = FontWeight.Bold))
                     Spacer(GlanceModifier.defaultWeight())
-                    Text("INDIA  /  NEXT PREMIERE", style = TextStyle(color = ColorProvider(Color(0xFF9AA8C7)), fontSize = 8.sp, fontWeight = FontWeight.Bold))
+                    Text("INDIA  /  PREMIERE TRACKER", style = TextStyle(color = ColorProvider(Color(0xFFB0BED8)), fontSize = 8.sp, fontWeight = FontWeight.Bold))
                 }
-                Spacer(GlanceModifier.height(12.dp))
-                Row(GlanceModifier.fillMaxWidth().defaultWeight(), verticalAlignment = Alignment.Vertical.CenterVertically) {
+                Spacer(GlanceModifier.height(11.dp))
+                Row(
+                    GlanceModifier.fillMaxWidth().defaultWeight()
+                        .background(Color(0xFF223653))
+                        .cornerRadius(19.dp)
+                        .padding(12.dp),
+                    verticalAlignment = Alignment.Vertical.CenterVertically
+                ) {
                     Column(GlanceModifier.defaultWeight(), verticalAlignment = Alignment.Vertical.CenterVertically) {
-                        Text(title, maxLines = 2, style = TextStyle(color = ColorProvider(Color.White), fontSize = 22.sp, fontWeight = FontWeight.Bold))
-                        Spacer(GlanceModifier.height(7.dp))
-                        Text(date, maxLines = 1, style = TextStyle(color = ColorProvider(Color(0xFFFF6B8A)), fontSize = 9.sp, fontWeight = FontWeight.Bold))
+                        Text(title, maxLines = 2, style = TextStyle(color = ColorProvider(Color.White), fontSize = 21.sp, fontWeight = FontWeight.Bold))
+                        Spacer(GlanceModifier.height(8.dp))
+                        Text(date, maxLines = 1, style = TextStyle(color = ColorProvider(Color(0xFFFF829C)), fontSize = 9.sp, fontWeight = FontWeight.Bold))
                         Spacer(GlanceModifier.height(4.dp))
-                        Text("IN INDIAN CINEMAS", style = TextStyle(color = ColorProvider(Color(0xFF8E9AB4)), fontSize = 8.sp, fontWeight = FontWeight.Medium))
+                        Text("INDIA THEATRICAL RELEASE", style = TextStyle(color = ColorProvider(Color(0xFFB0BED8)), fontSize = 8.sp, fontWeight = FontWeight.Medium))
                     }
-                    Spacer(GlanceModifier.width(10.dp))
+                    Spacer(GlanceModifier.width(9.dp))
                     Column(
-                        GlanceModifier.width(94.dp).fillMaxHeight().background(Color(0xFF202943)).padding(10.dp),
+                        GlanceModifier.width(88.dp).fillMaxHeight()
+                            .background(Color(0xFF344966))
+                            .cornerRadius(15.dp)
+                            .padding(8.dp),
                         verticalAlignment = Alignment.Vertical.CenterVertically,
                         horizontalAlignment = Alignment.Horizontal.CenterHorizontally
                     ) {
                         if (number != null) {
-                            Text(number, style = TextStyle(color = ColorProvider(Color(0xFFFFC857)), fontSize = 31.sp, fontWeight = FontWeight.Bold))
+                            Text(number, style = TextStyle(color = ColorProvider(Color(0xFFFFD477)), fontSize = 30.sp, fontWeight = FontWeight.Bold))
                             Text(countdownLabel, maxLines = 2, style = TextStyle(color = ColorProvider(Color.White), fontSize = 8.sp, fontWeight = FontWeight.Bold))
                         } else {
-                            Text(countdown, maxLines = 3, style = TextStyle(color = ColorProvider(Color(0xFFFFC857)), fontSize = 11.sp, fontWeight = FontWeight.Bold))
+                            Text(countdown, maxLines = 3, style = TextStyle(color = ColorProvider(Color(0xFFFFD477)), fontSize = 10.sp, fontWeight = FontWeight.Bold))
                         }
                     }
                 }
-                Spacer(GlanceModifier.height(10.dp))
+                Spacer(GlanceModifier.height(9.dp))
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Vertical.CenterVertically) {
-                    Text(source.uppercase(Locale.ENGLISH), maxLines = 1, style = TextStyle(color = ColorProvider(Color(0xFF8290AD)), fontSize = 8.sp, fontWeight = FontWeight.Medium))
+                    Text(source.uppercase(Locale.ENGLISH), maxLines = 1, style = TextStyle(color = ColorProvider(Color(0xFFB0BED8)), fontSize = 8.sp, fontWeight = FontWeight.Medium))
                     Spacer(GlanceModifier.defaultWeight())
-                    Text("TAP TO OPEN  ›", style = TextStyle(color = ColorProvider(Color(0xFFFFC857)), fontSize = 8.sp, fontWeight = FontWeight.Bold))
+                    Text("TAP TO OPEN  ›", style = TextStyle(color = ColorProvider(Color(0xFFFFD477)), fontSize = 8.sp, fontWeight = FontWeight.Bold))
                 }
             }
         }
