@@ -8,11 +8,12 @@ android {
     namespace = "app.cineradar"
     compileSdk = 35
     defaultConfig {
-        applicationId = "app.cineradar"
+        // New application ID avoids any stale installation under the previous CI package.
+        applicationId = "com.sayon.cineradar"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
     }
     buildFeatures { compose = true }
     compileOptions {
