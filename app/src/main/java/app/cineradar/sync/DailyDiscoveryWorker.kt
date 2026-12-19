@@ -45,8 +45,11 @@ class DailyDiscoveryWorker(context: Context, params: WorkerParameters) : Corouti
             val fetched = mutableListOf<Pair<Feed, Item>>()
             var goodFeeds = 0
             feeds.forEach { feed ->
-                try { fetch(feed).forEach { fetched += feed to it }; goodFeeds++ }
-                catch (_: Exception) { }
+                try {
+                    fetch(feed).forEach { fetched += feed to it }
+                    goodFeeds++
+                } catch (_: Exception) {
+                }
             }
             if (goodFeeds == 0) return Result.retry()
 
@@ -65,16 +68,21 @@ class DailyDiscoveryWorker(context: Context, params: WorkerParameters) : Corouti
                 if (old != null && date != null) {
                     val oldDate = old.optString("release_date")
                     if (oldDate.isNotBlank() && oldDate != date) {
-                        CineRadarNotifications.show(applicationContext, key.hashCode(),
-                            "Release date changed", "${item.title}: $oldDate → $date. Source: Bollywood Hungama.")
+                        CineRadarNotifications.show(
+                            applicationContext, key.hashCode(), "Release date changed",
+                            "${item.title}: $oldDate → $date. Source: Bollywood Hungama."
+                        )
                     }
                 } else if (old == null && firstSync) {
                     when (feed.kind) {
-                        Kind.RELEASES -> CineRadarNotifications.show(applicationContext, key.hashCode(),
-                            "New Bollywood release listing", item.title)
+                        Kind.RELEASES -> CineRadarNotifications.show(
+                            applicationContext, key.hashCode(), "New Bollywood release listing", item.title
+                        )
                         Kind.OTT -> if (isOttNews(item.title + " " + item.description)) {
-                            CineRadarNotifications.show(applicationContext, key.hashCode(),
-                                "New OTT announcement", "${item.title}. Confirm availability in the streaming app.")
+                            CineRadarNotifications.show(
+                                applicationContext, key.hashCode(), "New OTT announcement",
+                                "${item.title}. Confirm availability in the streaming app."
+                            )
                         }
                         Kind.NEWS -> Unit
                     }
@@ -92,15 +100,19 @@ class DailyDiscoveryWorker(context: Context, params: WorkerParameters) : Corouti
                 }
             }
 
-            // Build the countdown from the retained release feed history too, so a
-            // temporary source outage does not blank an already-known upcoming date.
+            // Build the countdown from retained release history too, so a temporary
+            // source outage does not blank an already-known upcoming date.
             val storedKeys = current.keys()
             while (storedKeys.hasNext()) {
                 val record = current.optJSONObject(storedKeys.next()) ?: continue
                 if (record.optString("kind") != Kind.RELEASES.name) continue
                 val dateText = record.optString("release_date")
                 if (dateText.isBlank()) continue
-                val parsed = try { LocalDate.parse(dateText) } catch (_: Exception) { continue }
+                val parsed = try {
+                    LocalDate.parse(dateText)
+                } catch (_: Exception) {
+                    continue
+                }
                 if (parsed.isBefore(today)) continue
                 val nearestDate = nearest?.optString("release_date")?.let { LocalDate.parse(it) }
                 if (nearestDate == null || parsed.isBefore(nearestDate)) {
@@ -128,7 +140,11 @@ class DailyDiscoveryWorker(context: Context, params: WorkerParameters) : Corouti
                 val days = java.time.temporal.ChronoUnit.DAYS.between(today, date)
                 widget.edit().putString("next_title", nearest!!.getString("title"))
                     .putString("next_date", "INDIA RELEASE DATE  •  $date")
-                    .putString("countdown", when { days < 0L -> "OUT NOW"; days == 0L -> "RELEASING TODAY"; else -> "$days DAYS TO GO" })
+                    .putString("countdown", when {
+                        days < 0L -> "OUT NOW"
+                        days == 0L -> "RELEASING TODAY"
+                        else -> "$days DAYS TO GO"
+                    })
                     .putString("source_label", nearest!!.getString("source"))
                     .putString("source_url", nearest!!.getString("link")).apply()
             } else {
@@ -138,18 +154,38 @@ class DailyDiscoveryWorker(context: Context, params: WorkerParameters) : Corouti
                     .putString("source_label", "PUBLIC RSS SOURCES").apply()
             }
             widget.edit().putLong("last_sync_epoch", System.currentTimeMillis()).apply()
+
+            // Poster downloads are best-effort; a failed image lookup must not
+            // affect the successful RSS sync or its notifications.
+            nearest?.let { next ->
+                val releaseDate = runCatching { LocalDate.parse(next.optString("release_date")) }.getOrNull()
+                if (releaseDate != null) {
+                    runCatching {
+                        PosterFetcher.refresh(
+                            applicationContext,
+                            next.optString("link"),
+                            next.optString("title"),
+                            releaseDate.year
+                        )
+                    }
+                }
+            }
+
             val glanceManager = GlanceAppWidgetManager(applicationContext)
             glanceManager.getGlanceIds(CineRadarWidget::class.java).forEach { glanceId ->
                 CineRadarWidget().update(applicationContext, glanceId)
             }
             Result.success()
-        } catch (_: Exception) { Result.retry() }
+        } catch (_: Exception) {
+            Result.retry()
+        }
     }
 
     private fun fetch(feed: Feed): List<Item> {
         val request = Request.Builder().url(feed.url)
             .header("User-Agent", "CineRadar/0.2 (Android RSS reader)")
-            .header("Accept", "application/rss+xml, application/atom+xml, application/xml, text/xml").build()
+            .header("Accept", "application/rss+xml, application/atom+xml, application/xml, text/xml")
+            .build()
         return client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) error("HTTP ${response.code} from ${feed.id}")
             val parser = Xml.newPullParser()
@@ -158,13 +194,20 @@ class DailyDiscoveryWorker(context: Context, params: WorkerParameters) : Corouti
             var event = parser.eventType
             var inside = false
             var tag = ""
-            var title = ""; var link = ""; var guid = ""; var desc = ""
+            var title = ""
+            var link = ""
+            var guid = ""
+            var desc = ""
             while (event != XmlPullParser.END_DOCUMENT) {
                 when (event) {
                     XmlPullParser.START_TAG -> {
                         val name = parser.name.lowercase(Locale.ROOT)
                         if (name == "item" || name == "entry") {
-                            inside = true; title = ""; link = ""; guid = ""; desc = ""
+                            inside = true
+                            title = ""
+                            link = ""
+                            guid = ""
+                            desc = ""
                         } else if (inside) {
                             tag = name
                             if (name == "link") link = parser.getAttributeValue(null, "href") ?: ""
@@ -200,12 +243,21 @@ class DailyDiscoveryWorker(context: Context, params: WorkerParameters) : Corouti
             val raw = regex.find(text)?.groupValues?.getOrNull(1) ?: return@forEachIndexed
             val formats = when (index) {
                 0 -> listOf(DateTimeFormatter.ISO_LOCAL_DATE)
-                1 -> listOf("d MMM yyyy", "d MMMM yyyy").map { DateTimeFormatter.ofPattern(it, Locale.US) }
-                2 -> listOf("MMM d yyyy", "MMMM d yyyy", "MMM d, yyyy", "MMMM d, yyyy").map { DateTimeFormatter.ofPattern(it, Locale.US) }
-                else -> listOf("d/M/yyyy", "M/d/yyyy").map { DateTimeFormatter.ofPattern(it, Locale.US) }
+                1 -> listOf("d MMM yyyy", "d MMMM yyyy").map {
+                    DateTimeFormatter.ofPattern(it, Locale.US)
+                }
+                2 -> listOf("MMM d yyyy", "MMMM d yyyy", "MMM d, yyyy", "MMMM d, yyyy").map {
+                    DateTimeFormatter.ofPattern(it, Locale.US)
+                }
+                else -> listOf("d/M/yyyy", "M/d/yyyy").map {
+                    DateTimeFormatter.ofPattern(it, Locale.US)
+                }
             }
             formats.forEach { format ->
-                try { return LocalDate.parse(raw.replace(",", ""), format).toString() } catch (_: Exception) { }
+                try {
+                    return LocalDate.parse(raw.replace(",", ""), format).toString()
+                } catch (_: Exception) {
+                }
             }
         }
         return null
@@ -218,8 +270,10 @@ class DailyDiscoveryWorker(context: Context, params: WorkerParameters) : Corouti
 
     private fun isOttNews(text: String): Boolean {
         val value = text.lowercase(Locale.ROOT)
-        return listOf("netflix", "prime video", "amazon prime", "jiohotstar", "hotstar",
-            "zee5", "sonyliv", "aha", "ott release", "streaming on", "digital premiere").any { it in value }
+        return listOf(
+            "netflix", "prime video", "amazon prime", "jiohotstar", "hotstar",
+            "zee5", "sonyliv", "aha", "ott release", "streaming on", "digital premiere"
+        ).any { it in value }
     }
 
     private data class Feed(val id: String, val url: String, val kind: Kind)
