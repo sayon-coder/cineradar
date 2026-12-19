@@ -22,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -191,8 +190,7 @@ private fun CineRadarScreen() {
     }
 }
 @Composable private fun Poster(title:String,modifier:Modifier=Modifier) {
-    val palettes=listOf(listOf(Color(0xFF641E46),Color(0xFFCE3D69)),listOf(Color(0xFF75321D),Color(0xFFDF8430)),listOf(Color(0xFF39204F),Color(0xFF9D4775)),listOf(Color(0xFF3B2730),Color(0xFF9E4D3F)),listOf(Color(0xFF4B263A),Color(0xFFB64B67)))
-    val colors=palettes[Math.floorMod(title.lowercase(Locale.ROOT).hashCode(),palettes.size)]
+    val colors=P.PosterGradients    val colors=palettes[Math.floorMod(title.lowercase(Locale.ROOT).hashCode(),palettes.size)]
     val initials=title.split(Regex("\\s+")).filter{it.isNotBlank()}.take(2).mapNotNull{it.firstOrNull()?.uppercaseChar()}.joinToString("")
     Box(modifier.clip(S.Poster).background(Brush.linearGradient(colors)).padding(9.dp),contentAlignment=Alignment.BottomStart) { Text(initials,color=P.TextPrimary,style=MaterialTheme.typography.headlineLarge) }
 }
