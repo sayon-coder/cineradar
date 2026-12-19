@@ -1,8 +1,11 @@
 package app.cineradar
 
+import android.Manifest
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
@@ -12,25 +15,41 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.work.*
+import app.cineradar.sync.CineRadarNotifications
 import app.cineradar.sync.DailyDiscoveryWorker
+import java.time.Duration
+import java.time.ZonedDateTime
 import java.util.concurrent.TimeUnit
 
 class MainActivity : ComponentActivity() {
+    private val notificationPermission = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        CineRadarNotifications.createChannel(this)
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
         scheduleDailyDiscovery()
         setContent { CineRadarScreen() }
     }
 
     private fun scheduleDailyDiscovery() {
-        val request = PeriodicWorkRequestBuilder<DailyDiscoveryWorker>(24, TimeUnit.HOURS).build()
+        val now = ZonedDateTime.now()
+        var nextRun = now.withHour(8).withMinute(0).withSecond(0).withNano(0)
+        if (!nextRun.isAfter(now)) nextRun = nextRun.plusDays(1)
+        val delayMinutes = Duration.between(now, nextRun).toMinutes().coerceAtLeast(1)
+        val request = PeriodicWorkRequestBuilder<DailyDiscoveryWorker>(24, TimeUnit.HOURS)
+            .setInitialDelay(delayMinutes, TimeUnit.MINUTES)
+            .build()
         WorkManager.getInstance(this).enqueueUniquePeriodicWork(
             DailyDiscoveryWorker.UNIQUE_WORK,
             ExistingPeriodicWorkPolicy.KEEP,
@@ -51,7 +70,7 @@ private fun CineRadarScreen() {
     MaterialTheme(colorScheme = darkColorScheme(
         background = Ink, surface = Panel, primary = Electric, secondary = Gold
     )) {
-        Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF111A35), Ink)))) {
+        Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF18254A), Ink)))) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(22.dp),
@@ -60,8 +79,7 @@ private fun CineRadarScreen() {
                 item {
                     Text("CINERADAR  /  INDIA", color = Gold, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(8.dp))
-                    Text("Your next
-big-screen obsession.", color = Color.White, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+                    Text("Your next\nbig-screen obsession.", color = Color.White, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
                     Text("Bollywood releases, tracked daily.", color = Color(0xFFB8C2D9))
                 }
                 item {
@@ -74,16 +92,16 @@ big-screen obsession.", color = Color.White, style = MaterialTheme.typography.he
                             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Text("YOUR DAILY PREMIERE RADAR", color = Gold, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                                 Text("The countdown starts here.", color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                                Text("Connect a TMDB Read Access Token to load verified Bollywood titles and Indian release dates.", color = Color(0xFFB8C2D9))
-                                Button(onClick = { /* daily sync is scheduled automatically */ }) { Text("Daily sync enabled") }
+                                Text("Add your TMDB Read Access Token to load verified Hindi films and India-specific theatrical dates.", color = Color(0xFFB8C2D9))
+                                Text("Daily scan scheduled around 08:00 local time. Android may defer background work to protect battery.", color = Color(0xFF9EABC8), style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
                 }
                 item {
-                    Text("BUILT FOR THE BIG SCREEN", color = Electric, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                    Text("New discoveries  •  Date changes  •  OTT availability", color = Color.White)
-                    Text("Release dates are India-first. Unconfirmed dates stay unconfirmed.", color = Color(0xFFB8C2D9), style = MaterialTheme.typography.bodySmall)
+                    Text("YOUR ALERTS", color = Electric, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                    Text("New Bollywood discoveries  •  Indian release-date changes  •  OTT availability", color = Color.White)
+                    Text("No worldwide-date guessing. Missing Indian dates remain unconfirmed.", color = Color(0xFFB8C2D9), style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
