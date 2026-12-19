@@ -1,36 +1,54 @@
 # CineRadar
 
-A native Android Bollywood release tracker focused on India-first release dates, a cinematic medium home-screen widget, and once-daily discovery.
+CineRadar is a native Android Bollywood release tracker for India, with a poster-led medium home-screen widget and a once-daily discovery pass.
 
-## Product decisions
-- Coverage: Bollywood / Hindi-language cinema.
-- Widget: medium (resizable, poster-led, high-contrast cinematic design).
-- Sync cadence: once daily; user-triggered refresh is also available.
-- Alerts: newly discovered releases, release-date changes, and OTT availability changes.
-- Region: India (`IN`).
+## Product configuration
+- Scope: Hindi-language / Bollywood cinema.
+- Region: India (IN).
+- Widget: medium by default, resizable.
+- Daily scan: scheduled around 08:00 local device time (Android WorkManager is battery-aware and may defer execution).
+- Alerts: newly discovered releases, Indian theatrical date changes, and newly listed India OTT availability.
 
-## Technical direction
-- Kotlin + Jetpack Compose for the app experience.
-- Jetpack Glance for the Android home-screen widget.
-- WorkManager for best-effort daily background refresh (Android may defer work under battery restrictions).
-- TMDB for metadata, Indian release records, posters, and current watch-provider availability.
-- Room for local persistence and notification deduplication.
-
-## Accuracy rules
-- Never substitute a worldwide release date for an Indian release date without clearly labelling it.
-- Treat missing Indian dates as unconfirmed.
-- Record source and last-checked time for release information.
-- TMDB watch-provider availability indicates current availability, not a guaranteed future OTT premiere date.
-- Widget animations must respect Android launcher widget limitations. Use rich motion in the app; keep the widget lightweight and battery-safe.
+## Stack
+- Kotlin, Jetpack Compose, Material 3.
+- Jetpack Glance for the home-screen widget.
+- WorkManager for daily on-device background sync.
+- TMDB API for discovery, explicit country release records, posters and watch-provider availability.
+- OkHttp for API and poster requests.
 
 ## Setup
-1. Obtain a TMDB API Read Access Token from your TMDB account.
-2. Put `TMDB_ACCESS_TOKEN=your_token` in `local.properties` (never commit this file).
-3. Open the project in Android Studio and sync Gradle.
-4. Run the `app` configuration on an Android device.
+1. Create a TMDB account and request an API Read Access Token: https://www.themoviedb.org/settings/api
+2. In the project root, create an untracked local.properties file:
+   properties: TMDB_ACCESS_TOKEN=your_read_access_token
+3. Open the project in Android Studio, sync Gradle, and run the app configuration.
+4. Grant notification permission when Android asks.
+5. Add the CineRadar widget from the Android widget picker.
 
-## Current status
-Initial project scaffold is being built. Daily discovery and widget foundations are the first milestone. Push notifications and a cloud scheduler require separate Firebase/backend configuration and are not represented as complete yet.
+Never commit local.properties or expose the token in screenshots/logs.
+
+## Release-data accuracy
+- Discovery is restricted to original-language Hindi films.
+- Each candidate's release dates are checked against TMDB's explicit IN country record.
+- Only Indian theatrical release types are used for the widget countdown.
+- If no Indian theatrical date exists, the title is excluded from the confirmed countdown instead of borrowing a worldwide date.
+- TMDB watch-provider results represent current availability, not a guaranteed future OTT premiere date. The app alerts when an India provider listing first appears; it does not invent future streaming dates.
+
+## Widget design
+The widget uses a high-contrast midnight/rose/gold palette and a cached poster image. Poster requests use TMDB's high-resolution image CDN variant and are downsampled for Android widget memory limits. A widget does not have a fixed 4K pixel canvas: the launcher renders it at the device's actual density and allocated size. The full app can display larger source artwork.
+
+Android home-screen widgets are RemoteViews-backed surfaces. They do not support unrestricted continuous Compose animations. CineRadar uses lightweight widget updates and reserves richer entrance/motion effects for the app UI, avoiding battery-draining fake animation loops.
+
+## Current implementation status
+- [x] Native Android project scaffold.
+- [x] Medium Glance widget with cached poster.
+- [x] Daily WorkManager discovery schedule.
+- [x] India-specific theatrical-date verification.
+- [x] Local notification channels for release and OTT changes.
+- [ ] Full movie detail and watchlist screens.
+- [ ] Persistent structured database and robust first-run onboarding.
+- [ ] Future OTT premiere-date sources (TMDB provider listings alone do not supply reliable future dates).
+- [ ] Cloud monitoring / FCM push delivery while the phone is offline.
+- [ ] Verified release APK and device testing.
 
 ## Attribution
-This product uses the TMDB API but is not endorsed or certified by TMDB. Watch-provider data is powered by JustWatch where supplied by TMDB; appropriate attribution must be shown in the app.
+This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming-provider data returned by TMDB is powered by JustWatch; display the required JustWatch attribution when presenting that data.
