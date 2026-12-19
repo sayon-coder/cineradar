@@ -28,10 +28,7 @@ import java.time.ZonedDateTime
 import java.util.concurrent.TimeUnit
 
 class MainActivity : ComponentActivity() {
-    private val notificationPermission = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { }
-
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         CineRadarNotifications.createChannel(this)
@@ -44,17 +41,15 @@ class MainActivity : ComponentActivity() {
 
     private fun scheduleDailyDiscovery() {
         val now = ZonedDateTime.now()
-        var nextRun = now.withHour(8).withMinute(0).withSecond(0).withNano(0)
-        if (!nextRun.isAfter(now)) nextRun = nextRun.plusDays(1)
-        val delayMinutes = Duration.between(now, nextRun).toMinutes().coerceAtLeast(1)
-        val request = PeriodicWorkRequestBuilder<DailyDiscoveryWorker>(24, TimeUnit.HOURS)
-            .setInitialDelay(delayMinutes, TimeUnit.MINUTES)
-            .build()
-        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
-            DailyDiscoveryWorker.UNIQUE_WORK,
-            ExistingPeriodicWorkPolicy.KEEP,
-            request
-        )
+        var next = now.withHour(8).withMinute(0).withSecond(0).withNano(0)
+        if (!next.isAfter(now)) next = next.plusDays(1)
+        val delay = Duration.between(now, next).toMinutes().coerceAtLeast(1)
+        val periodic = PeriodicWorkRequestBuilder<DailyDiscoveryWorker>(24, TimeUnit.HOURS)
+            .setInitialDelay(delay, TimeUnit.MINUTES).build()
+        val work = WorkManager.getInstance(this)
+        work.enqueueUniquePeriodicWork(DailyDiscoveryWorker.UNIQUE_WORK, ExistingPeriodicWorkPolicy.KEEP, periodic)
+        work.enqueueUniqueWork("cineradar_first_feed_sync", ExistingWorkPolicy.KEEP,
+            OneTimeWorkRequestBuilder<DailyDiscoveryWorker>().build())
     }
 }
 
@@ -67,15 +62,9 @@ private val Gold = Color(0xFFFFC857)
 private fun CineRadarScreen() {
     var entered by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { entered = true }
-    MaterialTheme(colorScheme = darkColorScheme(
-        background = Ink, surface = Panel, primary = Electric, secondary = Gold
-    )) {
+    MaterialTheme(colorScheme = darkColorScheme(background = Ink, surface = Panel, primary = Electric, secondary = Gold)) {
         Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF18254A), Ink)))) {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(22.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp)
-            ) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(22.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 item {
                     Text("CINERADAR  /  INDIA", color = Gold, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(8.dp))
@@ -84,24 +73,25 @@ private fun CineRadarScreen() {
                 }
                 item {
                     AnimatedVisibility(visible = entered, enter = fadeIn() + slideInVertically { it / 5 }) {
-                        Card(
-                            shape = RoundedCornerShape(28.dp),
-                            colors = CardDefaults.cardColors(containerColor = Panel),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
+                        Card(shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = Panel), modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Text("YOUR DAILY PREMIERE RADAR", color = Gold, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                                Text("The countdown starts here.", color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                                Text("Add your TMDB Read Access Token to load verified Hindi films and India-specific theatrical dates.", color = Color(0xFFB8C2D9))
-                                Text("Daily scan scheduled around 08:00 local time. Android may defer background work to protect battery.", color = Color(0xFF9EABC8), style = MaterialTheme.typography.bodySmall)
+                                Text("TMDB-free. No API key. No account.", color = Color.White, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                                Text("CineRadar reads public RSS announcements from Bollywood Hungama and NDTV Movies. A countdown appears only when the dedicated release-date feed publishes a full date.", color = Color(0xFFB8C2D9))
+                                Text("Daily scan around 08:00 local time, plus an initial sync now. Android may defer background work to protect battery.", color = Color(0xFF9EABC8), style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
                 }
                 item {
                     Text("YOUR ALERTS", color = Electric, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                    Text("New Bollywood discoveries  •  Indian release-date changes  •  OTT availability", color = Color.White)
-                    Text("No worldwide-date guessing. Missing Indian dates remain unconfirmed.", color = Color(0xFFB8C2D9), style = MaterialTheme.typography.bodySmall)
+                    Text("New release listings  •  release-date edits  •  OTT news announcements", color = Color.White)
+                    Text("OTT news is not proof that a title is currently playable. Confirm availability in the streaming app.", color = Color(0xFFB8C2D9), style = MaterialTheme.typography.bodySmall)
+                }
+                item {
+                    Text("SOURCES", color = Gold, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                    Text("Bollywood Hungama Release Dates · NDTV Movies Bollywood · The Cine Buzz OTT", color = Color.White)
+                    Text("Personal, non-commercial RSS use. Headlines remain linked to their publishers.", color = Color(0xFF9EABC8), style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
