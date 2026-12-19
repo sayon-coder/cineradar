@@ -190,7 +190,7 @@ private fun CineRadarScreen() {
     }
 }
 @Composable private fun Poster(title:String,modifier:Modifier=Modifier) {
-    val colors=P.PosterGradients    val colors=palettes[Math.floorMod(title.lowercase(Locale.ROOT).hashCode(),palettes.size)]
+    val colors = P.PosterGradients[Math.floorMod(title.lowercase(Locale.ROOT).hashCode(), P.PosterGradients.size)]
     val initials=title.split(Regex("\\s+")).filter{it.isNotBlank()}.take(2).mapNotNull{it.firstOrNull()?.uppercaseChar()}.joinToString("")
     Box(modifier.clip(S.Poster).background(Brush.linearGradient(colors)).padding(9.dp),contentAlignment=Alignment.BottomStart) { Text(initials,color=P.TextPrimary,style=MaterialTheme.typography.headlineLarge) }
 }
