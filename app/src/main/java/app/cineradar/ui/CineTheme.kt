@@ -17,6 +17,13 @@ object CinePalette {
     val TextPrimary = Color(0xFFFFF1DC)
     val TextSecondary = Color(0xFFC9B5A8)
     val Divider = Color(0xFF684052)
+    val PosterGradients = listOf(
+        listOf(Color(0xFF641E46), Color(0xFFCE3D69)),
+        listOf(Color(0xFF75321D), Color(0xFFDF8430)),
+        listOf(Color(0xFF39204F), Color(0xFF9D4775)),
+        listOf(Color(0xFF3B2730), Color(0xFF9E4D3F)),
+        listOf(Color(0xFF4B263A), Color(0xFFB64B67))
+    )
 }
 
 object CineShapes {
