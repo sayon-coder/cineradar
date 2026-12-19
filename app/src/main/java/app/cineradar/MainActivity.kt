@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import androidx.work.*
 import app.cineradar.sync.CineRadarNotifications
 import app.cineradar.sync.DailyDiscoveryWorker
+import app.cineradar.sync.MidnightWidgetRefreshWorker
 import app.cineradar.ui.CinePalette as P
 import app.cineradar.ui.CineShapes as S
 import app.cineradar.ui.CineType
@@ -49,10 +50,15 @@ class MainActivity : ComponentActivity() {
         val work = WorkManager.getInstance(this)
         work.enqueueUniqueWork("cineradar_first_feed_sync", ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<DailyDiscoveryWorker>().build())
         val now = ZonedDateTime.now(ZoneId.systemDefault())
+        var eightAm = now.withHour(8).withMinute(0).withSecond(0).withNano(0)
+        if (!eightAm.isAfter(now)) eightAm = eightAm.plusDays(1)
+        val syncDelay = Duration.between(now, eightAm).toMillis().coerceAtLeast(60_000)
+        val dailySync = PeriodicWorkRequestBuilder<DailyDiscoveryWorker>(24, TimeUnit.HOURS).setInitialDelay(syncDelay, TimeUnit.MILLISECONDS).build()
+        work.enqueueUniquePeriodicWork(DailyDiscoveryWorker.UNIQUE_WORK, ExistingPeriodicWorkPolicy.KEEP, dailySync)
         val midnight = now.toLocalDate().plusDays(1).atStartOfDay(now.zone)
-        val delay = Duration.between(now, midnight).toMillis().coerceAtLeast(60_000)
-        val request = PeriodicWorkRequestBuilder<DailyDiscoveryWorker>(24, TimeUnit.HOURS).setInitialDelay(delay, TimeUnit.MILLISECONDS).build()
-        work.enqueueUniquePeriodicWork("cineradar_midnight_widget_refresh", ExistingPeriodicWorkPolicy.UPDATE, request)
+        val midnightDelay = Duration.between(now, midnight).toMillis().coerceAtLeast(60_000)
+        val midnightRefresh = PeriodicWorkRequestBuilder<MidnightWidgetRefreshWorker>(24, TimeUnit.HOURS).setInitialDelay(midnightDelay, TimeUnit.MILLISECONDS).build()
+        work.enqueueUniquePeriodicWork("cineradar_midnight_widget_refresh", ExistingPeriodicWorkPolicy.UPDATE, midnightRefresh)
         setContent { CineRadarScreen() }
     }
 }
