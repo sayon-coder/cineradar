@@ -19,7 +19,7 @@ object CineRadarNotifications {
                     CHANNEL_ID,
                     "CineRadar release alerts",
                     NotificationManager.IMPORTANCE_DEFAULT
-                ).apply { description = "New Bollywood releases, Indian date changes and OTT availability." }
+                ).apply { description = "New Bollywood release listings, release-date edits and OTT news announcements." }
             )
         }
     }
