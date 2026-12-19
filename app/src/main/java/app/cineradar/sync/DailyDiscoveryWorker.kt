@@ -155,21 +155,38 @@ class DailyDiscoveryWorker(context: Context, params: WorkerParameters) : Corouti
             }
             widget.edit().putLong("last_sync_epoch", System.currentTimeMillis()).apply()
 
-            // Poster downloads are best-effort; a failed image lookup must not
-            // affect the successful RSS sync or its notifications.
-            nearest?.let { next ->
-                val releaseDate = runCatching { LocalDate.parse(next.optString("release_date")) }.getOrNull()
-                if (releaseDate != null) {
+            // Download posters for the next eight dated releases, but only when missing.
+            // Poster failures do not affect feed sync or notifications.
+            current.keys().asSequence()
+                .mapNotNull { current.optJSONObject(it) }
+                .filter { it.optString("kind") == Kind.RELEASES.name }
+                .mapNotNull { record ->
+                    val releaseDate = runCatching {
+                        LocalDate.parse(record.optString("release_date"))
+                    }.getOrNull() ?: return@mapNotNull null
+                    if (releaseDate.isBefore(today)) {
+                        null
+                    } else {
+                        Triple(
+                            releaseDate,
+                            record.optString("title"),
+                            record.optString("link")
+                        )
+                    }
+                }
+                .sortedBy { it.first }
+                .take(8)
+                .toList()
+                .forEach { (releaseDate, title, link) ->
                     runCatching {
-                        PosterFetcher.refresh(
+                        PosterFetcher.ensure(
                             applicationContext,
-                            next.optString("link"),
-                            next.optString("title"),
+                            title,
+                            link,
                             releaseDate.year
                         )
                     }
                 }
-            }
 
             val glanceManager = GlanceAppWidgetManager(applicationContext)
             glanceManager.getGlanceIds(CineRadarWidget::class.java).forEach { glanceId ->
