@@ -11,6 +11,7 @@ import okhttp3.Request
 import org.json.JSONObject
 import org.xmlpull.v1.XmlPullParser
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.concurrent.TimeUnit
@@ -50,7 +51,7 @@ class DailyDiscoveryWorker(context: Context, params: WorkerParameters) : Corouti
             if (goodFeeds == 0) return Result.retry()
 
             val firstSync = prefs.getBoolean("has_completed_first_sync", false)
-            val today = LocalDate.now()
+            val today = LocalDate.now(ZoneId.systemDefault())
             var nearest: JSONObject? = null
 
             fetched.forEach { (feed, item) ->
@@ -127,7 +128,7 @@ class DailyDiscoveryWorker(context: Context, params: WorkerParameters) : Corouti
                 val days = java.time.temporal.ChronoUnit.DAYS.between(today, date)
                 widget.edit().putString("next_title", nearest!!.getString("title"))
                     .putString("next_date", "INDIA RELEASE DATE  •  $date")
-                    .putString("countdown", if (days == 0L) "RELEASING TODAY" else "$days DAYS TO GO")
+                    .putString("countdown", when { days < 0L -> "OUT NOW"; days == 0L -> "RELEASING TODAY"; else -> "$days DAYS TO GO" })
                     .putString("source_label", nearest!!.getString("source"))
                     .putString("source_url", nearest!!.getString("link")).apply()
             } else {
