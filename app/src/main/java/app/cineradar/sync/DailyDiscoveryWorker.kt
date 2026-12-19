@@ -127,12 +127,10 @@ class DailyDiscoveryWorker(context: Context, params: WorkerParameters) : Corouti
     }
 
     private fun downloadPoster(path: String) {
-        val request = Request.Builder().url("https://image.tmdb.org/t/p/w780$path").build()
+        val request = Request.Builder().url("https://image.tmdb.org/t/p/original$path").build()
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) return
             val bytes = response.body?.bytes() ?: return
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
             val options = BitmapFactory.Options().apply {
                 inSampleSize = 2
                 inPreferredConfig = Bitmap.Config.RGB_565
