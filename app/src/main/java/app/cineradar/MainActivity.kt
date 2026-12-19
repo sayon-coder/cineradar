@@ -90,7 +90,7 @@ private fun CineRadarScreen() {
                 }
                 item {
                     Text("SOURCES", color = Gold, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                    Text("Bollywood Hungama Release Dates · NDTV Movies Bollywood · The Cine Buzz OTT", color = Color.White)
+                    Text("Bollywood Hungama Release Dates · NDTV Movies Bollywood · The Cine Buzz OTT + Web Series", color = Color.White)
                     Text("Personal, non-commercial RSS use. Headlines remain linked to their publishers.", color = Color(0xFF9EABC8), style = MaterialTheme.typography.bodySmall)
                 }
             }
