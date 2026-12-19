@@ -20,7 +20,8 @@ class DailyDiscoveryWorker(context: Context, params: WorkerParameters) : Corouti
         private val feeds = listOf(
             Feed("bollywood-hungama-releases", "https://www.bollywoodhungama.com/rss/movie-release-date.xml", Kind.RELEASES),
             Feed("ndtv-bollywood", "https://feeds.feedburner.com/ndtvmovies-bollywood", Kind.NEWS),
-            Feed("cinebuzz-ott", "https://www.thecinebuzz.in/rss/category/ott", Kind.OTT)
+            Feed("cinebuzz-ott", "https://www.thecinebuzz.in/rss/category/ott", Kind.OTT),
+            Feed("cinebuzz-web-series", "https://www.thecinebuzz.in/rss/category/web-series", Kind.OTT)
         )
         private val datePatterns = listOf(
             Regex("\\b(20\\d{2}-\\d{2}-\\d{2})\\b"),
