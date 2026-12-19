@@ -12,19 +12,19 @@ import okhttp3.Request
 import org.json.JSONObject
 import java.io.File
 import java.net.URLEncoder
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 /**
- * Finds one poster/key-art image for the next upcoming movie and caches it on disk.
- * No API key or paid service is required:
+ * One cached poster per movie title (used by the widget AND the app list).
+ * Keyless sources only:
  *   1) og:image from the release article
- *   2) Wikipedia's free page-image API as a fallback
- *
- * If neither source produces a suitable image, the widget keeps its designed
- * gradient background rather than displaying a potentially incorrect poster.
+ *   2) Wikipedia's page-image API as a fallback
+ * Nothing found -> the UI keeps its gradient design (a wrong poster is never shown).
  */
 object PosterFetcher {
-    private const val UA = "CineRadar/0.5 (Android; personal widget)"
+    private const val UA = "CineRadar/0.6 (Android; personal widget)"
+    private const val RETRY_AFTER_MS = 3L * 24 * 3600 * 1000
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(20, TimeUnit.SECONDS)
@@ -34,21 +34,53 @@ object PosterFetcher {
     private val metaTag = Regex("""<meta\s[^>]*>""", RegexOption.IGNORE_CASE)
     private val isOgImage = Regex("""(?:property|name)\s*=\s*["']og:image["']""", RegexOption.IGNORE_CASE)
     private val contentAttr = Regex("""content\s*=\s*["']([^"']+)["']""", RegexOption.IGNORE_CASE)
+    private val langSuffix = Regex("""\s*\([^)]*\)\s*$""")
 
-    suspend fun refresh(context: Context, pageUrl: String, title: String, year: Int) =
+    private fun key(title: String) =
+        Integer.toHexString(title.lowercase(Locale.ROOT).trim().hashCode())
+
+    private fun dir(ctx: Context) = File(ctx.filesDir, "posters").apply { mkdirs() }
+
+    private fun meta(ctx: Context) =
+        ctx.getSharedPreferences("cineradar_posters", Context.MODE_PRIVATE)
+
+    fun load(ctx: Context, title: String): Bitmap? {
+        val file = File(dir(ctx), key(title) + ".jpg")
+        return if (file.exists()) BitmapFactory.decodeFile(file.path) else null
+    }
+
+    /** Changes when a poster appears, so Compose can re-load it. 0 = none yet. */
+    fun stamp(ctx: Context, title: String): Long =
+        File(dir(ctx), key(title) + ".jpg").lastModified()
+
+    /** (scrim, accent) colours taken from the poster, or null. */
+    fun colors(ctx: Context, title: String): Pair<Int, Int>? {
+        val prefs = meta(ctx)
+        val cacheKey = key(title)
+        return if (prefs.contains(cacheKey + "_scrim")) {
+            prefs.getInt(cacheKey + "_scrim", 0) to prefs.getInt(cacheKey + "_accent", 0)
+        } else {
+            null
+        }
+    }
+
+    /** Downloads the poster for [title] if missing. Failed lookups are retried after 3 days. */
+    suspend fun ensure(ctx: Context, title: String, pageUrl: String, year: Int) =
         withContext(Dispatchers.IO) {
-            val widget = context.getSharedPreferences("cineradar_widget", Context.MODE_PRIVATE)
-            val file = File(context.filesDir, "poster.jpg")
-            val alreadyHave = widget.getString("poster_title", "") == title && file.exists()
-            if (alreadyHave) return@withContext
+            val cacheKey = key(title)
+            val prefs = meta(ctx)
+            val file = File(dir(ctx), "$cacheKey.jpg")
+            if (file.exists() && file.length() > 0L) return@withContext
+            if (System.currentTimeMillis() - prefs.getLong(cacheKey + "_miss", 0L) < RETRY_AFTER_MS) {
+                return@withContext
+            }
 
+            val searchTitle = title.replace(langSuffix, "").trim()
             val bitmap = runCatching { fromOgImage(pageUrl) }.getOrNull()
-                ?: runCatching { fromWikipedia(title, year) }.getOrNull()
+                ?: runCatching { fromWikipedia(searchTitle, year) }.getOrNull()
 
             if (bitmap == null) {
-                // Never leave the previous movie's poster next to a new title.
-                file.delete()
-                widget.edit().remove("poster_title").apply()
+                prefs.edit().putLong(cacheKey + "_miss", System.currentTimeMillis()).apply()
                 return@withContext
             }
 
@@ -59,18 +91,21 @@ object PosterFetcher {
             }.getOrDefault(false)
             if (!saved) {
                 file.delete()
-                widget.edit().remove("poster_title").apply()
                 bitmap.recycle()
                 return@withContext
             }
 
             val palette = Palette.from(bitmap).maximumColorCount(16).generate()
-            val scrim = palette.getDarkMutedColor(palette.getDarkVibrantColor(0xFF1B0B2E.toInt()))
-            val accent = palette.getVibrantColor(palette.getLightVibrantColor(0xFFFFB454.toInt()))
-            widget.edit()
-                .putString("poster_title", title)
-                .putInt("poster_scrim", scrim)
-                .putInt("poster_accent", accent)
+            val scrim = palette.getDarkMutedColor(
+                palette.getDarkVibrantColor(0xFF1B0B2E.toInt())
+            )
+            val accent = palette.getVibrantColor(
+                palette.getLightVibrantColor(0xFFFFB454.toInt())
+            )
+            prefs.edit()
+                .putInt(cacheKey + "_scrim", scrim)
+                .putInt(cacheKey + "_accent", accent)
+                .remove(cacheKey + "_miss")
                 .apply()
             bitmap.recycle()
         }
@@ -91,10 +126,12 @@ object PosterFetcher {
             }
             String(buffer, 0, read, Charsets.UTF_8)
         }
-        val tag = metaTag.findAll(head).map { it.value }
+        val tag = metaTag.findAll(head)
+            .map { it.value }
             .firstOrNull { isOgImage.containsMatchIn(it) } ?: return null
         val raw = contentAttr.find(tag)?.groupValues?.get(1)?.replace("&amp;", "&") ?: return null
         val url = base.resolve(raw) ?: return null
+        if (url.toString().contains("logo", ignoreCase = true)) return null
         return download(url.toString())
     }
 
@@ -108,7 +145,7 @@ object PosterFetcher {
             response.body?.string() ?: return null
         }
         val pages = JSONObject(json).optJSONObject("query")?.optJSONObject("pages") ?: return null
-        // A wrong poster is worse than no poster: require the film title to match.
+        // A wrong poster is worse than none: the page title must contain the movie title.
         val best = pages.keys().asSequence()
             .mapNotNull { pages.optJSONObject(it) }
             .filter {
@@ -127,10 +164,10 @@ object PosterFetcher {
 
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-        if (bounds.outWidth < 300 || bounds.outHeight < 300) return null // Reject logos and icons.
+        if (bounds.outWidth < 300 || bounds.outHeight < 300) return null // logos / icons
 
         var sample = 1
-        while (bounds.outWidth / (sample * 2) >= 900) sample *= 2
+        while (bounds.outWidth / (sample * 2) >= 640) sample *= 2
         val options = BitmapFactory.Options().apply { inSampleSize = sample }
         return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
     }
