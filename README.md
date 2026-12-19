@@ -34,7 +34,7 @@ Never commit local.properties or expose the token in screenshots/logs.
 - TMDB watch-provider results represent current availability, not a guaranteed future OTT premiere date. The app alerts when an India provider listing first appears; it does not invent future streaming dates.
 
 ## Widget design
-The widget uses a high-contrast midnight/rose/gold palette and a cached poster image. Poster requests use TMDB's high-resolution image CDN variant and are downsampled for Android widget memory limits. A widget does not have a fixed 4K pixel canvas: the launcher renders it at the device's actual density and allocated size. The full app can display larger source artwork.
+The widget uses a high-contrast midnight/rose/gold palette and a cached poster image. Poster requests use TMDB's original artwork endpoint where available, then are downsampled for Android widget memory limits. Original artwork is not guaranteed to be 4K. A widget does not have a fixed 4K pixel canvas: the launcher renders it at the device's actual density and allocated size. The full app can display larger source artwork.
 
 Android home-screen widgets are RemoteViews-backed surfaces. They do not support unrestricted continuous Compose animations. CineRadar uses lightweight widget updates and reserves richer entrance/motion effects for the app UI, avoiding battery-draining fake animation loops.
 
