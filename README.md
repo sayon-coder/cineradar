@@ -10,14 +10,15 @@ CineRadar is a native Android Bollywood release tracker for India. It does not u
 Publisher feeds can change, be delayed, or become unavailable. CineRadar stores source links and keeps the publisher attached to every announcement. A news publication date is never substituted for a theatrical release date.
 
 ## Features
-- Medium Android home-screen widget with a Bollywood sunset ticket-stub design.
-- Compose app dashboard with a nearest-release hero, sorted upcoming releases, date-TBA announcements, and deterministic gradient title artwork.
+- Fixed 4×2 Android home-screen widget rendered as a single cinematic image, with rounded corners, a poster panel, custom countdown typography, and TalkBack description.
+- Compose app dashboard with a nearest-release hero, sorted upcoming releases, date-TBA announcements, cached movie posters, and deterministic gradient fallbacks.
 - Local calendar-day countdowns and a separate local-midnight widget refresh; the existing RSS scan remains on its daily schedule.
 - Daily background RSS polling around 08:00 local time, plus an initial sync on first launch. A separate widget-only refresh is scheduled for local midnight.
 - New release-listing notifications.
 - Release-date change notifications when a publisher updates the same feed item with a different explicit date.
 - OTT announcement notifications, distinguished from confirmed streaming availability.
-- Local countdown to the nearest upcoming date found in the release-date feed.
+- One shared local poster cache for the next eight dated releases: article og:image first, Wikipedia page-image fallback, with failed lookups retried after three days.
+- Bebas Neue display font bundled under the SIL Open Font License; the licence is included in app assets.
 - No TMDB token, account, backend, or paid API required.
 
 Android WorkManager is battery-aware and may defer a scheduled run. Android force-stop behavior can also pause background work until the app is opened again.
@@ -36,7 +37,7 @@ No local.properties secret is required.
 - A changed RSS item is detected when the publisher preserves its GUID/link while updating the date. If a publisher replaces the item with a new GUID, it may appear as a new listing instead.
 - OTT RSS coverage reports news and platform announcements. It does not independently verify current India catalogue availability or future OTT premiere dates. Do not interpret an OTT-news notification as proof that a title is watchable now.
 - The first sync establishes a quiet baseline; notifications begin on later syncs.
-- The widget uses typography rather than TMDB poster artwork. Publisher RSS content is linked, not republished as a poster catalogue.
+- Posters are fetched only from the linked RSS article's og:image or a title-matched Wikipedia page image. If no suitable image is found, CineRadar retains its designed gradient artwork. Publisher RSS content is linked, not republished as a poster catalogue.
 
 ## Publisher terms and attribution
 - Bollywood Hungama provides RSS/XML feeds for reader use: https://www.bollywoodhungama.com/rss-feed/
