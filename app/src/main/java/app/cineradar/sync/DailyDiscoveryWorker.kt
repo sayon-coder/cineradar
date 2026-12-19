@@ -38,7 +38,7 @@ class DailyDiscoveryWorker(context: Context, params: WorkerParameters) : Corouti
         return try {
             val prefs = applicationContext.getSharedPreferences("cineradar_data", Context.MODE_PRIVATE)
             val oldItems = JSONObject(prefs.getString("tracked_feed_items", "{}") ?: "{}")
-            val current = JSONObject()
+            val current = JSONObject(oldItems.toString())
             val fetched = mutableListOf<Pair<Feed, Item>>()
             var goodFeeds = 0
             feeds.forEach { feed ->
@@ -56,7 +56,7 @@ class DailyDiscoveryWorker(context: Context, params: WorkerParameters) : Corouti
                 val date = if (feed.kind == Kind.RELEASES) findDate(item.title + " " + item.description) else null
                 current.put(key, JSONObject()
                     .put("title", item.title).put("link", item.link)
-                    .put("release_date", date ?: "").put("source", feed.id))
+                    .put("release_date", date ?: "").put("source", feed.id).put("kind", feed.kind.name))
 
                 val old = oldItems.optJSONObject(key)
                 if (old != null && date != null) {
@@ -86,6 +86,24 @@ class DailyDiscoveryWorker(context: Context, params: WorkerParameters) : Corouti
                                 .put("source", "BOLLYWOOD HUNGAMA").put("link", item.link)
                         }
                     }
+                }
+            }
+
+            // Build the countdown from the retained release feed history too, so a
+            // temporary source outage does not blank an already-known upcoming date.
+            val storedKeys = current.keys()
+            while (storedKeys.hasNext()) {
+                val record = current.optJSONObject(storedKeys.next()) ?: continue
+                if (record.optString("kind") != Kind.RELEASES.name) continue
+                val dateText = record.optString("release_date")
+                if (dateText.isBlank()) continue
+                val parsed = try { LocalDate.parse(dateText) } catch (_: Exception) { continue }
+                if (parsed.isBefore(today)) continue
+                val nearestDate = nearest?.optString("release_date")?.let { LocalDate.parse(it) }
+                if (nearestDate == null || parsed.isBefore(nearestDate)) {
+                    nearest = JSONObject().put("title", record.optString("title"))
+                        .put("release_date", dateText).put("source", "BOLLYWOOD HUNGAMA")
+                        .put("link", record.optString("link"))
                 }
             }
 
