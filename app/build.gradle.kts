@@ -1,31 +1,20 @@
-import java.util.Properties
-
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val localProperties = Properties().apply {
-    val file = rootProject.file("local.properties")
-    if (file.exists()) file.inputStream().use(::load)
-}
-val tmdbToken = localProperties.getProperty("TMDB_ACCESS_TOKEN", "")
-
 android {
     namespace = "app.cineradar"
     compileSdk = 35
-
     defaultConfig {
         applicationId = "app.cineradar"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
-        buildConfigField("String", "TMDB_ACCESS_TOKEN", "\"$tmdbToken\"")
+        versionCode = 2
+        versionName = "0.2.0"
     }
-
-    buildFeatures { compose = true; buildConfig = true }
+    buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
