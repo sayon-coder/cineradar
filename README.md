@@ -5,7 +5,7 @@ CineRadar is a native Android Bollywood release tracker for India. It does not u
 ## Data sources
 - **Bollywood Hungama – Release Dates RSS:** dedicated release-date feed. The widget countdown uses only a full date extracted from this feed.
 - **NDTV Movies – Bollywood RSS:** announcement and news discovery.
-- **The Cine Buzz – OTT RSS:** OTT announcement discovery. This is a news signal, not a verified catalogue of titles currently playable in a streaming service.
+- **The Cine Buzz – OTT and Web Series RSS:** OTT and series announcement discovery. This is a news signal, not a verified catalogue of titles currently playable in a streaming service.
 
 Publisher feeds can change, be delayed, or become unavailable. CineRadar stores source links and keeps the publisher attached to every announcement. A news publication date is never substituted for a theatrical release date.
 
