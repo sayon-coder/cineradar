@@ -83,7 +83,7 @@ object UpdateChecker {
             val req = Request.Builder().url("https://api.github.com/repos/$REPO/releases/tags/$TAG")
                 .header("Accept", "application/vnd.github+json").header("User-Agent", UA).build()
             client.newCall(req).execute().use { r ->
-                if (!r.isSuccessful) return@withContext Outcome.Error("GitHub answered HTTP \${r.code}.")
+                if (!r.isSuccessful) return@withContext Outcome.Error("GitHub answered HTTP ${r.code}.")
                 val o = JSONObject(r.body?.string().orEmpty())
                 val code = codeLine.find(o.optString("body"))?.groupValues?.get(1)?.toLongOrNull()
                     ?: return@withContext Outcome.Error("The latest release has no versionCode line yet. Push a build with the new workflow first.")
@@ -130,7 +130,7 @@ object UpdateChecker {
         if (p.getLong("notified_code", 0L) != rel.versionCode) {
             p.edit().putLong("notified_code", rel.versionCode).apply()
             post(ctx, NOTIF_AVAILABLE, "CineRadar update ready",
-                "Build \${rel.versionCode} is available. Tap to install.", openUpdateScreen(ctx))
+                "Build ${rel.versionCode} is available. Tap to install.", openUpdateScreen(ctx))
         }
     }
 
