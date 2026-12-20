@@ -127,7 +127,6 @@ private fun CineRadarScreen() {
     var refreshing by remember { mutableStateOf(false) }
     var refreshKey by remember { mutableIntStateOf(0) }
     var poll by remember { mutableIntStateOf(0) }
-    var expanded by remember { mutableStateOf(false) }
     var entered by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
@@ -311,56 +310,6 @@ private fun CineRadarScreen() {
 
                     item { WatchSetup(poll) { refreshing = true } }
 
-                    item {
-                        Card(
-                            shape = S.Card,
-                            colors = CardDefaults.cardColors(containerColor = P.Surface),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(Modifier.padding(16.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        "RADAR DETAILS",
-                                        color = P.Saffron,
-                                        style = MaterialTheme.typography.labelLarge
-                                    )
-                                    Spacer(Modifier.weight(1f))
-                                    TextButton(onClick = { expanded = !expanded }) {
-                                        Text(
-                                            if (expanded) "LESS" else "MORE",
-                                            color = P.Magenta
-                                        )
-                                    }
-                                }
-                                Text(
-                                    "Alerts: new release listings, date changes and OTT announcements.",
-                                    color = P.TextPrimary,
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                                if (expanded) {
-                                    HorizontalDivider(
-                                        color = P.Divider,
-                                        modifier = Modifier.padding(vertical = 10.dp)
-                                    )
-                                    Text(
-                                        "SOURCES",
-                                        color = P.Saffron,
-                                        style = MaterialTheme.typography.labelSmall
-                                    )
-                                    Text(
-                                        "Bollywood Hungama Release Dates · The Cine Buzz OTT and Web Series · Watchmode for India availability (optional)",
-                                        color = P.TextSecondary,
-                                        style = MaterialTheme.typography.bodyMedium
-                                    )
-                                    Text(
-                                        "Platforms are shown only when Watchmode lists the title in India. India access depends on your Watchmode plan. Android may defer background refreshes to protect battery.",
-                                        color = P.TextSecondary,
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
-                                }
-                            }
-                        }
-                    }
                 }
             }
         }
