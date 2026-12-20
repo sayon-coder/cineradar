@@ -17,6 +17,7 @@ import androidx.glance.appwidget.provideContent
 import androidx.glance.layout.ContentScale
 import androidx.glance.layout.fillMaxSize
 import app.cineradar.MainActivity
+import app.cineradar.sync.Availability
 import app.cineradar.sync.PosterFetcher
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -37,7 +38,8 @@ class CineRadarWidget : GlanceAppWidget() {
         val countdown = prefs.getString("countdown", "CHECKING RELEASE FEEDS")
             ?: "CHECKING RELEASE FEEDS"
 
-        val language = langSuffix.find(rawTitle)?.groupValues?.get(1)?.uppercase(Locale.ENGLISH)
+        val language = langSuffix.find(rawTitle)?.groupValues?.get(1)
+            ?.uppercase(Locale.ENGLISH)
         val title = rawTitle.replace(langSuffix, "").trim()
         val dateText = rawDate.substringAfter("•", rawDate).trim().let { raw ->
             try {
@@ -64,7 +66,7 @@ class CineRadarWidget : GlanceAppWidget() {
             dateText = dateText,
             days = days,
             statusText = if (days == null) countdown else null,
-            badge = "IN THEATRES",
+            badge = Availability.badge(context, rawTitle) ?: "IN THEATRES",
             scrim = scrim,
             accent = accent
         )
