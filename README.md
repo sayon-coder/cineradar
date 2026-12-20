@@ -47,6 +47,40 @@ A theatrical-only upcoming title may correctly show **“No streaming platform l
 
 No `local.properties` secret is required. A Watchmode key is entered by the user on the device and is never committed to this repository.
 
+## Automatic app updates (optional)
+
+CineRadar's automatic updater is supplied as a one-time patch archive named `cineradar-autoupdate.zip`. **The updater is not active in the original v0.7.0 build.** Apply this patch, build the updated app, and install that first updated APK before expecting the **APP UPDATES** card or background update checks to appear.
+
+### One-time setup
+
+1. Extract `cineradar-autoupdate.zip` directly into the root of this repository. Preserve the folder structure and allow the existing files to be overwritten.
+2. The patch replaces these four files:
+   - `.github/workflows/android.yml` — assigns a CI-generated `versionCode` to each build.
+   - `app/build.gradle.kts` — reads the generated `versionCode`.
+   - `app/src/main/AndroidManifest.xml` — adds the package-install permission and update receivers.
+   - `app/src/main/java/app/cineradar/MainActivity.kt` — adds the updater entry point.
+   
+   It also adds four Kotlin files under `app/src/main/java/app/cineradar/update/`.
+3. Commit and push the changes to `main`. In GitHub, wait for the **Android build** workflow to finish successfully.
+4. Download and install the APK produced by that build as an update over the existing CineRadar installation. This is the one-time bootstrap installation; normally, uninstalling the old app should not be necessary. The package ID must remain `com.sayon.cineradar`, and the APK must be signed with the same signing certificate as the installed app. The repository's CI workflow is configured to use a stable signing key, so do not replace it with a different key.
+5. Open CineRadar, scroll to **APP UPDATES**, tap **CHECK FOR UPDATES**, and allow CineRadar to install app updates when Android asks for that permission.
+
+If Android reports that the app cannot be installed, a signing-certificate mismatch is one possible cause, but it is not the only one. Also check that the package ID is unchanged and that the downloaded APK is compatible with the device.
+
+### After the first setup
+
+- Each push to `main` starts a new Android build and publishes the resulting APK.
+- CineRadar checks for updates when it is opened and approximately every six hours in the background. Android may defer background work because of battery, network, or device restrictions.
+- When network conditions and Android's install rules permit, CineRadar can download and start installing an update automatically.
+- When Android requires user action, CineRadar posts a **CineRadar update ready** notification. Tap it and choose **UPDATE NOW** to continue.
+- To check immediately, open **APP UPDATES**, tap **CHECK FOR UPDATES**, then choose **UPDATE NOW** when an update is available.
+
+### Android installation notes
+
+Android controls whether an app update can be installed without another confirmation. Even after allowing installs for CineRadar, some Android versions or device manufacturers may display an **Update** confirmation or a Play Protect scan. The updater cannot bypass Android's package-signature checks or force the operating system to suppress those prompts. See the [Android PackageInstaller documentation](https://developer.android.com/reference/android/content/pm/PackageInstaller.SessionParams#setRequireUserAction(int)) for the conditions under which Android may allow an update without user action.
+
+The updater is designed to preserve the existing app data and home-screen widget. The widget is refreshed after a successful update; its exact redraw timing can depend on the Android launcher.
+
 ## Data accuracy and limits
 
 - A theatrical release date is displayed only when the dedicated release-date feed contains an explicit full date.
