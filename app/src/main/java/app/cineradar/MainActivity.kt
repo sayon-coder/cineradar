@@ -222,7 +222,7 @@ private fun CineRadarScreen() {
             )
         ) {
             PullToRefreshBox(
-                refreshing = refreshing,
+                isRefreshing = refreshing,
                 onRefresh = { refreshing = true },
                 modifier = Modifier.fillMaxSize()
             ) {
