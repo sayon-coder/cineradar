@@ -2,9 +2,12 @@ package app.cineradar.update
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -35,7 +38,48 @@ private fun UpdateScreen(onClose: () -> Unit) {
     var release by remember { mutableStateOf<UpdateChecker.Release?>(null) }
     var checking by remember { mutableStateOf(true) }
 
+    fun downloadAndInstall(item: UpdateChecker.Release) {
+        scope.launch {
+            checking = true
+            try {
+                status = "Downloading update into temporary app storage..."
+                val apk = UpdateChecker.downloadApk(context, item)
+                UpdateChecker.openInstaller(context, apk)
+                status = "Download complete. Confirm Install on Android's screen."
+            } catch (error: Exception) {
+                status = error.message ?: "Could not prepare the update. Please try again."
+                UpdateChecker.cleanupStagedApks(context)
+            } finally {
+                checking = false
+            }
+        }
+    }
+
+    val installPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        if (UpdateChecker.canRequestInstallPermission(context)) {
+            release?.let(::downloadAndInstall)
+        } else {
+            status = "Allow CineRadar to install updates from this source, then try again."
+        }
+    }
+
+    fun beginUpdate(item: UpdateChecker.Release) {
+        if (!UpdateChecker.canRequestInstallPermission(context)) {
+            status = "Allow CineRadar to install updates. This is a one-time Android setting."
+            val intent = Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:${context.packageName}")
+            )
+            installPermissionLauncher.launch(intent)
+        } else {
+            downloadAndInstall(item)
+        }
+    }
+
     fun checkForUpdates() {
+        UpdateChecker.cleanupStagedApks(context)
         scope.launch {
             checking = true
             release = null
@@ -101,22 +145,14 @@ private fun UpdateScreen(onClose: () -> Unit) {
                 if (latest != null) {
                     Button(
                         enabled = !checking,
-                        onClick = {
-                            runCatching {
-                                context.startActivity(
-                                    Intent(Intent.ACTION_VIEW, Uri.parse(latest.apkUrl))
-                                )
-                            }.onFailure {
-                                status = "Could not open the GitHub download page."
-                            }
-                        }
+                        onClick = { beginUpdate(latest) }
                     ) {
-                        Text("OPEN APK DOWNLOAD")
+                        Text("DOWNLOAD AND INSTALL UPDATE")
                     }
                 }
 
                 Text(
-                    "CineRadar checks for updates and notifies you. APKs open in your browser and are installed by you through Android. CineRadar never installs apps by itself.",
+                    "The update is stored temporarily inside CineRadar, not in Downloads. Android will ask you to confirm the update. The temporary APK is removed after a successful update.",
                     color = P.TextSecondary,
                     style = MaterialTheme.typography.bodySmall
                 )
