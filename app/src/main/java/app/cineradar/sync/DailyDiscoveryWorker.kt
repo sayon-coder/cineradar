@@ -70,6 +70,21 @@ class DailyDiscoveryWorker(context: Context, params: WorkerParameters) :
             )
             val oldItems = JSONObject(prefs.getString("tracked_feed_items", "{}") ?: "{}")
             val current = JSONObject(oldItems.toString())
+
+            // Remove records created by the retired NDTV gossip/news feed.
+            val obsoleteKeys = mutableListOf<String>()
+            val existingKeys = current.keys()
+            while (existingKeys.hasNext()) {
+                val storedKey = existingKeys.next()
+                val record = current.optJSONObject(storedKey) ?: continue
+                if (
+                    record.optString("source") == "ndtv-bollywood" ||
+                    record.optString("kind") == "NEWS"
+                ) {
+                    obsoleteKeys += storedKey
+                }
+            }
+            obsoleteKeys.forEach { current.remove(it) }
             val fetched = mutableListOf<Pair<Feed, Item>>()
             var successfulFeeds = 0
 
