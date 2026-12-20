@@ -75,9 +75,9 @@ private fun UpdateScreen(resumeTick: Int, onClose: () -> Unit) {
                 if (progress >= 0f) LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
 
                 val rel = release
-                if (rel != null && !canInstall) {
+                if (!canInstall) {
                     Text(
-                        "Android needs your OK once: allow CineRadar to install updates, then come back here.",
+                        "Allow CineRadar to install app updates. Android asks you to grant this permission once, even when no update is pending.",
                         color = P.TextPrimary, style = MaterialTheme.typography.bodyMedium
                     )
                     Button(onClick = {
@@ -85,7 +85,8 @@ private fun UpdateScreen(resumeTick: Int, onClose: () -> Unit) {
                             Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + ctx.packageName))
                         )
                     }) { Text("ALLOW INSTALLS") }
-                } else if (rel != null) {
+                }
+                if (rel != null && canInstall) {
                     Button(enabled = !busy, onClick = {
                         scope.launch {
                             busy = true
