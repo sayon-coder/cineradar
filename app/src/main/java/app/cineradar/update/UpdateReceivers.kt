@@ -32,6 +32,7 @@ class PackageReplacedReceiver : BroadcastReceiver() {
         if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
 
         val app = ctx.applicationContext
+        UpdateChecker.cleanupStagedApks(app)
         UpdateChecker.schedule(app)
         WorkManager.getInstance(app).enqueue(
             OneTimeWorkRequestBuilder<DailyDiscoveryWorker>().build()
