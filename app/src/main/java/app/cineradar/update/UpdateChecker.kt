@@ -8,8 +8,10 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.pm.PackageInstaller
 import android.net.Uri
 import android.os.Build
+import androidx.core.content.FileProvider
 import androidx.core.content.pm.PackageInfoCompat
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -24,11 +26,13 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 import java.util.concurrent.TimeUnit
 
 /**
  * Checks the public GitHub release for a newer CineRadar build.
- * It only notifies and opens the browser; it never downloads or installs an APK.
+ * It checks releases and stages an APK in private cache for the Android installer.
+ * Android always handles the installation confirmation; this app never installs silently.
  */
 object UpdateChecker {
     const val REPO = "sayon-coder/cineradar"
@@ -69,6 +73,86 @@ object UpdateChecker {
 
     fun status(ctx: Context): String =
         prefs(ctx).getString("status", "").orEmpty()
+
+    private fun updateDirectory(ctx: Context): File =
+        File(ctx.cacheDir, "updates")
+
+    /** Remove only updater-owned temporary APK files, never user Downloads. */
+    fun cleanupStagedApks(ctx: Context) {
+        updateDirectory(ctx).deleteRecursively()
+    }
+
+    fun canRequestInstallPermission(ctx: Context): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+            ctx.packageManager.canRequestPackageInstalls()
+
+    /** Download the verified GitHub release asset into app-private cache. */
+    suspend fun downloadApk(ctx: Context, release: Release): File =
+        withContext(Dispatchers.IO) {
+            val uri = Uri.parse(release.apkUrl)
+            require(
+                uri.scheme == "https" &&
+                    uri.host == "github.com" &&
+                    uri.path.orEmpty().contains("/releases/download/")
+            ) { "The update link is not a trusted GitHub release URL." }
+
+            val directory = updateDirectory(ctx)
+            if (!directory.exists() && !directory.mkdirs()) {
+                throw IllegalStateException("Could not prepare temporary update storage.")
+            }
+            directory.listFiles()?.forEach { it.delete() }
+
+            val partial = File(directory, "cineradar-update.apk.part")
+            val apk = File(directory, "cineradar-update.apk")
+            val request = Request.Builder()
+                .url(release.apkUrl)
+                .header("User-Agent", UA)
+                .build()
+
+            try {
+                client.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) {
+                        throw IllegalStateException("GitHub download failed (HTTP ${response.code}).")
+                    }
+                    val body = response.body
+                        ?: throw IllegalStateException("GitHub returned an empty APK.")
+                    body.byteStream().use { input ->
+                        partial.outputStream().buffered().use { output ->
+                            input.copyTo(output)
+                        }
+                    }
+                }
+
+                val downloaded = partial.length()
+                if (downloaded < 1_000_000L ||
+                    (release.sizeBytes > 0L && downloaded != release.sizeBytes)
+                ) {
+                    throw IllegalStateException("The downloaded APK is incomplete. Please try again.")
+                }
+                if (!partial.renameTo(apk)) {
+                    partial.copyTo(apk, overwrite = true)
+                    partial.delete()
+                }
+                apk
+            } catch (error: Exception) {
+                partial.delete()
+                apk.delete()
+                throw error
+            }
+        }
+
+    /** Opens Android's normal package installer; the user must approve the update. */
+    fun openInstaller(ctx: Context, apk: File) {
+        val contentUri = FileProvider.getUriForFile(
+            ctx,
+            "${ctx.packageName}.fileprovider",
+            apk
+        )
+        val intent = Intent(Intent.ACTION_VIEW)
+            .setDataAndType(contentUri, "application/vnd.android.package-archive")
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        ctx.startActivity(intent)
+    }
 
     private fun setStatus(ctx: Context, value: String) {
         prefs(ctx).edit().putString("status", value).apply()
