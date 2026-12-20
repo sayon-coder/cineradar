@@ -32,9 +32,10 @@ jobs:
           base64 --decode .github/cineradar-debug.keystore.b64 > "$HOME/.android/debug.keystore"
           chmod 600 "$HOME/.android/debug.keystore"
       - name: Compute build number
-        run: echo "BUILD_NUMBER=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+        id: build_number
+        run: echo "build_number=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_OUTPUT"
       - name: Assemble debug APK
-        run: gradle :app:assembleDebug -PbuildNumber=${{ env.BUILD_NUMBER }}
+        run: gradle :app:assembleDebug -PbuildNumber=${{ steps.build_number.outputs.build_number }}
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
@@ -47,10 +48,10 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: mobile-build
-          name: CineRadar build ${{ env.BUILD_NUMBER }}
+          name: CineRadar build ${{ steps.build_number.outputs.build_number }}
           body: |
             Install the APK directly on your Android device. This is an automatically updated build from the main branch.
-            versionCode: ${{ env.BUILD_NUMBER }}
+            versionCode: ${{ steps.build_number.outputs.build_number }}
           files: app/build/outputs/apk/debug/app-debug.apk
           overwrite_files: true
           make_latest: true
