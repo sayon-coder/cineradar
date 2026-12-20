@@ -31,11 +31,14 @@ jobs:
           mkdir -p "$HOME/.android"
           base64 --decode .github/cineradar-debug.keystore.b64 > "$HOME/.android/debug.keystore"
           chmod 600 "$HOME/.android/debug.keystore"
+      - name: Verify stable debug signing key
+        run: keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey
+
       - name: Compute build number
         id: build_number
         run: echo "build_number=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_OUTPUT"
       - name: Assemble debug APK
-        run: gradle :app:assembleDebug -PbuildNumber=${{ steps.build_number.outputs.build_number }}
+        run: gradle :app:assembleDebug -PcineradarStableSigning=true -PbuildNumber=${{ steps.build_number.outputs.build_number }}
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:

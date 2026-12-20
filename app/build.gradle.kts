@@ -17,6 +17,21 @@ android {
         versionCode = buildNumber ?: 7
         versionName = if (buildNumber != null) "0.7.$buildNumber" else "0.7.0"
     }
+    signingConfigs {
+        create("stableCiDebug") {
+            storeFile = file(System.getProperty("user.home") + "/.android/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+    buildTypes {
+        getByName("debug") {
+            if (project.findProperty("cineradarStableSigning") == "true") {
+                signingConfig = signingConfigs.getByName("stableCiDebug")
+            }
+        }
+    }
     buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
