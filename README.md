@@ -47,39 +47,32 @@ A theatrical-only upcoming title may correctly show **“No streaming platform l
 
 No `local.properties` secret is required. A Watchmode key is entered by the user on the device and is never committed to this repository.
 
-## Automatic app updates (optional)
+## Automatic app updates
 
-CineRadar's automatic updater is supplied as a one-time patch archive named `cineradar-autoupdate.zip`. **The updater is not active in the original v0.7.0 build.** Apply this patch, build the updated app, and install that first updated APK before expecting the **APP UPDATES** card or background update checks to appear.
+Automatic updating is now included in the CineRadar app source and is enabled by the updater-enabled build produced by this repository's GitHub Actions workflow.
 
 ### One-time setup
 
-1. Extract `cineradar-autoupdate.zip` directly into the root of this repository. Preserve the folder structure and allow the existing files to be overwritten.
-2. The patch replaces these four files:
-   - `.github/workflows/android.yml` — assigns a CI-generated `versionCode` to each build.
-   - `app/build.gradle.kts` — reads the generated `versionCode`.
-   - `app/src/main/AndroidManifest.xml` — adds the package-install permission and update receivers.
-   - `app/src/main/java/app/cineradar/MainActivity.kt` — adds the updater entry point.
-   
-   It also adds four Kotlin files under `app/src/main/java/app/cineradar/update/`.
-3. Commit and push the changes to `main`. In GitHub, wait for the **Android build** workflow to finish successfully.
-4. Download and install the APK produced by that build as an update over the existing CineRadar installation. This is the one-time bootstrap installation; normally, uninstalling the old app should not be necessary. The package ID must remain `com.sayon.cineradar`, and the APK must be signed with the same signing certificate as the installed app. The repository's CI workflow is configured to use a stable signing key, so do not replace it with a different key.
-5. Open CineRadar, scroll to **APP UPDATES**, tap **CHECK FOR UPDATES**, and allow CineRadar to install app updates when Android asks for that permission.
+1. Wait for the **Android build** workflow to finish successfully after the updater integration commit.
+2. Download the latest APK from the [CineRadar mobile-build release](https://github.com/sayon-coder/cineradar/releases/tag/mobile-build).
+3. Install that APK over the existing CineRadar app. **Do not uninstall the old app.** This is the one-time bootstrap update that adds the updater to the phone.
+4. Open CineRadar, scroll to **APP UPDATES**, tap **CHECK FOR UPDATES**, and tap **ALLOW INSTALLS** when Android asks. Enable the automatic-update switch.
 
-If Android reports that the app cannot be installed, a signing-certificate mismatch is one possible cause, but it is not the only one. Also check that the package ID is unchanged and that the downloaded APK is compatible with the device.
+The package ID remains com.sayon.cineradar. The CI workflow signs each APK with the same repository-stored signing key used for the existing build, so the updater-enabled APK is intended to install over the current v0.7.0 app while preserving its data and widget. Do not change the package ID or signing key.
 
 ### After the first setup
 
-- Each push to `main` starts a new Android build and publishes the resulting APK.
-- CineRadar checks for updates when it is opened and approximately every six hours in the background. Android may defer background work because of battery, network, or device restrictions.
-- When network conditions and Android's install rules permit, CineRadar can download and start installing an update automatically.
-- When Android requires user action, CineRadar posts a **CineRadar update ready** notification. Tap it and choose **UPDATE NOW** to continue.
-- To check immediately, open **APP UPDATES**, tap **CHECK FOR UPDATES**, then choose **UPDATE NOW** when an update is available.
+- Every push to main starts an Android build, assigns a higher CI-generated versionCode, and publishes the new APK to the mobile-build release.
+- CineRadar checks for updates when opened and approximately every six hours in the background.
+- When automatic updates are enabled, the phone is on an unmetered network such as ordinary Wi-Fi, installs are allowed, and Android permits the operation, CineRadar can download and start installing the APK while the app is not in the foreground.
+- Otherwise, CineRadar displays a **CineRadar update ready** notification. Tap it, then choose **UPDATE NOW**.
+- To check immediately, open **APP UPDATES** and tap **CHECK FOR UPDATES**.
 
 ### Android installation notes
 
-Android controls whether an app update can be installed without another confirmation. Even after allowing installs for CineRadar, some Android versions or device manufacturers may display an **Update** confirmation or a Play Protect scan. The updater cannot bypass Android's package-signature checks or force the operating system to suppress those prompts. See the [Android PackageInstaller documentation](https://developer.android.com/reference/android/content/pm/PackageInstaller.SessionParams#setRequireUserAction(int)) for the conditions under which Android may allow an update without user action.
+Android controls whether an update can be installed without another confirmation. Even after allowing installs for CineRadar, some Android versions and device manufacturers may display an **Update** confirmation or a Play Protect scan. The updater cannot bypass Android's package-signature checks or force the operating system to suppress those prompts. Android permits a no-user-action update only when its documented installer, target-SDK, update ownership/installer-of-record, and permission requirements are satisfied; the app must still handle a pending-user-action result.
 
-The updater is designed to preserve the existing app data and home-screen widget. The widget is refreshed after a successful update; its exact redraw timing can depend on the Android launcher.
+The updater is designed to preserve app data and the home-screen widget. The package-replaced receiver schedules a feed refresh and redraws the widget after an update; the exact redraw timing can depend on the Android launcher.
 
 ## Data accuracy and limits
 

@@ -8,12 +8,14 @@ android {
     namespace = "app.cineradar"
     compileSdk = 35
     defaultConfig {
-        // New application ID avoids any stale installation under the previous CI package.
+        // Keep the package ID stable so updates install over the existing app.
         applicationId = "com.sayon.cineradar"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "0.7.0"
+        // CI passes -PbuildNumber=<1000 + run number>, so every published build is newer.
+        val buildNumber = (project.findProperty("buildNumber") as String?)?.toIntOrNull()
+        versionCode = buildNumber ?: 7
+        versionName = if (buildNumber != null) "0.7.$buildNumber" else "0.7.0"
     }
     buildFeatures { compose = true }
     compileOptions {

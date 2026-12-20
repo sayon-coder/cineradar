@@ -108,6 +108,8 @@ class MainActivity : ComponentActivity() {
             midnightRefresh
         )
 
+        app.cineradar.update.UpdateChecker.schedule(this)
+
         setContent { CineRadarScreen() }
     }
 }
@@ -304,6 +306,8 @@ private fun CineRadarScreen() {
                             ReleaseRow(release, today, poll)
                         }
                     }
+
+                    item { app.cineradar.update.UpdateCard(poll) }
 
                     item { WatchSetup(poll) { refreshing = true } }
 
