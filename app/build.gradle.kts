@@ -4,34 +4,53 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val uploadKeystorePath = System.getenv("CINERADAR_PLAY_UPLOAD_KEYSTORE_FILE").orEmpty()
+val uploadStorePassword = System.getenv("CINERADAR_PLAY_UPLOAD_STORE_PASSWORD").orEmpty()
+val uploadKeyAlias = System.getenv("CINERADAR_PLAY_UPLOAD_KEY_ALIAS").orEmpty()
+val uploadKeyPassword = System.getenv("CINERADAR_PLAY_UPLOAD_KEY_PASSWORD").orEmpty()
+val hasPlayUploadKey = uploadKeystorePath.isNotBlank() &&
+    uploadStorePassword.isNotBlank() &&
+    uploadKeyAlias.isNotBlank() &&
+    uploadKeyPassword.isNotBlank() &&
+    file(uploadKeystorePath).isFile
+
 android {
     namespace = "app.cineradar"
-    compileSdk = 35
+    compileSdk = 36
+
     defaultConfig {
-        // Keep the package ID stable so updates install over the existing app.
         applicationId = "com.sayon.cineradar"
         minSdk = 26
-        targetSdk = 35
-        // CI passes -PbuildNumber=<1000 + run number>, so every published build is newer.
+        targetSdk = 36
+        // CI assigns monotonically increasing version codes for Play releases.
         val buildNumber = (project.findProperty("buildNumber") as String?)?.toIntOrNull()
-        versionCode = buildNumber ?: 7
-        versionName = if (buildNumber != null) "0.7.$buildNumber" else "0.7.0"
+        versionCode = buildNumber ?: 1084
+        versionName = if (buildNumber != null) "0.7.$buildNumber" else "0.7.1084"
     }
+
     signingConfigs {
-        create("stableCiDebug") {
-            storeFile = file(System.getProperty("user.home") + "/.android/debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
-        }
-    }
-    buildTypes {
-        getByName("debug") {
-            if (project.findProperty("cineradarStableSigning") == "true") {
-                signingConfig = signingConfigs.getByName("stableCiDebug")
+        if (hasPlayUploadKey) {
+            create("playUpload") {
+                storeFile = file(uploadKeystorePath)
+                storePassword = uploadStorePassword
+                keyAlias = uploadKeyAlias
+                keyPassword = uploadKeyPassword
             }
         }
     }
+
+    buildTypes {
+        getByName("debug") {
+            // Debug builds use the runner's temporary debug key. They are not Play releases.
+        }
+        getByName("release") {
+            isMinifyEnabled = false
+            if (hasPlayUploadKey) {
+                signingConfig = signingConfigs.getByName("playUpload")
+            }
+        }
+    }
+
     buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

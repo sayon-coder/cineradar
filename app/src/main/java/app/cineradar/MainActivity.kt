@@ -108,8 +108,6 @@ class MainActivity : ComponentActivity() {
             midnightRefresh
         )
 
-        app.cineradar.update.UpdateChecker.schedule(this)
-
         setContent { CineRadarScreen() }
     }
 }
@@ -152,7 +150,7 @@ private fun CineRadarScreen() {
         }
     }
 
-    // Keep status labels responsive while a key check is running in the background.
+    // Keep poster and availability labels responsive while refresh work is running.
     LaunchedEffect(refreshing) {
         if (refreshing) {
             repeat(8) {
@@ -305,8 +303,6 @@ private fun CineRadarScreen() {
                             ReleaseRow(release, today, poll)
                         }
                     }
-
-                    item { app.cineradar.update.UpdateCard(poll) }
 
                     item { WatchSetup(poll) { refreshing = true } }
 
