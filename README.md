@@ -47,17 +47,13 @@ A theatrical-only upcoming title may correctly show **“No streaming platform l
 
 No `local.properties` secret is required. A Watchmode key is entered by the user on the device and is never committed to this repository.
 
-## Update notifications
+## App updates
 
-CineRadar checks the public GitHub release when the app opens and approximately every six hours in the background. When a newer build is available, it shows an in-app update card or a notification.
+CineRadar is being prepared for Google Play distribution. Once the Play listing is live, Google Play will deliver and install app updates using its own update mechanism. Android replaces the installed version of the same app; it does not create a second installed CineRadar.
 
-1. Open **APP UPDATES** or tap the **CineRadar update available** notification.
-2. Tap **OPEN APK DOWNLOAD**. CineRadar opens the official GitHub release asset in your browser.
-3. Download the APK and install it yourself through Android's installer.
+The app does not download APKs, request permission to install packages, or install its own updates. Until the Play listing is available, there is no supported in-app update mechanism. GitHub Actions creates Android App Bundle build artifacts for Play Console preparation; those artifacts are not APKs for manual installation.
 
-CineRadar does not request permission to install other apps, does not download APKs in the background, and does not install updates by itself. Android may display its normal installation confirmation and Play Protect scan.
-
-The package ID remains \`com.sayon.cineradar\`. The GitHub Actions workflow assigns a higher versionCode to each build and signs releases using the repository's existing stable signing key, so a compatible build can update the installed app without uninstalling it. Do not change the package ID or signing key.
+The application ID remains `com.sayon.cineradar`. App-signing migration must be completed in Play Console before the first rollout so existing sideloaded installations can be handled safely.
 
 ## Data accuracy and limits
 
