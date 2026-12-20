@@ -136,3 +136,57 @@ private fun UpdateScreen(onClose: () -> Unit) {
         }
     }
 }
+
+/** Main-screen card: shows update status and opens the safe update-check screen. */
+@Composable
+fun UpdateCard(tick: Int) {
+    val context = LocalContext.current
+    val pending = remember(tick) { UpdateChecker.pending(context) }
+    val status = remember(tick) { UpdateChecker.status(context) }
+
+    Card(
+        shape = S.Card,
+        colors = CardDefaults.cardColors(containerColor = P.Surface),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                "APP UPDATES",
+                color = P.Saffron,
+                style = MaterialTheme.typography.labelLarge
+            )
+            Text(
+                "Version " + UpdateChecker.installedName(context) +
+                    " · build " + UpdateChecker.installedCode(context),
+                color = P.TextPrimary,
+                style = MaterialTheme.typography.titleMedium
+            )
+            Text(
+                if (pending != null) {
+                    "New build " + pending.versionCode + " is available."
+                } else {
+                    "CineRadar checks for new builds and notifies you when one is available."
+                },
+                color = if (pending != null) P.Magenta else P.TextSecondary,
+                style = MaterialTheme.typography.bodyMedium
+            )
+            if (status.isNotBlank()) {
+                Text(
+                    status,
+                    color = P.TextSecondary,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            Button(
+                onClick = {
+                    context.startActivity(Intent(context, UpdateActivity::class.java))
+                }
+            ) {
+                Text(if (pending != null) "VIEW UPDATE" else "CHECK FOR UPDATES")
+            }
+        }
+    }
+}
